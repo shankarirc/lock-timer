@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:label="Lock Timer"
@@ -21,6 +23,11 @@
         <!-- Fires the 1-minute warning and the lock -->
         <receiver
             android:name=".LockReceiver"
+            android:exported="false" />
+
+        <!-- Receives the result of an in-app update install -->
+        <receiver
+            android:name=".InstallReceiver"
             android:exported="false" />
 
         <!-- Lets the app lock the screen (Device admin: "force lock" only) -->

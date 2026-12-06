@@ -7,6 +7,8 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.hardware.biometrics.BiometricManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -28,7 +30,8 @@ public class MainActivity extends Activity {
     private DevicePolicyManager dpm;
     private ComponentName admin;
 
-    private Button adminBtn, startBtn, stopBtn;
+    private Button adminBtn, startBtn, stopBtn, updateBtn;
+    private String updateUrl;
     private EditText minutesInput;
     private LinearLayout quickRow;
     private TextView status;
@@ -54,7 +57,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override protected void onResume() { super.onResume(); handler.post(tick); }
+    @Override protected void onResume() {
+        super.onResume();
+        handler.post(tick);
+        checkForUpdate();
+    }
     @Override protected void onPause() { super.onPause(); handler.removeCallbacks(tick); }
 
     private void buildUi() {
@@ -67,6 +74,15 @@ public class MainActivity extends Activity {
         title.setText("Lock Timer");
         title.setTextSize(28);
         root.addView(title);
+
+        TextView version = new TextView(this);
+        version.setText("Version " + Updater.currentVersion(this));
+        root.addView(version);
+
+        updateBtn = new Button(this);
+        updateBtn.setVisibility(View.GONE);
+        updateBtn.setOnClickListener(v -> installUpdate());
+        root.addView(updateBtn);
 
         adminBtn = new Button(this);
         adminBtn.setText("Step 1: Allow this app to lock the screen");
@@ -183,6 +199,37 @@ public class MainActivity extends Activity {
                         Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show();
                     }
                 });
+    }
+
+    private void checkForUpdate() {
+        Updater.check(this, (latest, url) -> {
+            if (latest > Updater.currentVersion(this) && url != null) {
+                updateUrl = url;
+                updateBtn.setText("Update available (version " + latest + ") - tap to install");
+                updateBtn.setEnabled(true);
+                updateBtn.setVisibility(View.VISIBLE);
+            } else {
+                updateBtn.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    private void installUpdate() {
+        if (updateUrl == null) return;
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(this, "Turn on 'Allow from this source', then come back",
+                    Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        updateBtn.setEnabled(false);
+        updateBtn.setText("Downloading update...");
+        Updater.install(this, updateUrl, msg -> {
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+            updateBtn.setEnabled(true);
+            updateBtn.setText("Retry update");
+        });
     }
 
     private int dp(int v) {

@@ -22,7 +22,20 @@ jobs:
         with:
           gradle-version: '8.14.3'
 
+      - name: Load signing key from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Add the KEYSTORE_B64 and KEYSTORE_PASSWORD secrets first (repo Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/locktimer.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/locktimer.jks" >> "$GITHUB_ENV"
+
       - name: Build debug APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle assembleDebug --no-daemon
 
       - name: Rename APK

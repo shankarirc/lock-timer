@@ -10,8 +10,27 @@ android {
         applicationId 'com.shanks.locktimer'
         minSdk 33
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        // GitHub's build number becomes the version, so each build is newer than the last
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName "1.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+    }
+
+    // Fixed signing key (from GitHub secrets) so updates install over the old app
+    def ksPath = System.getenv('KEYSTORE_PATH')
+    signingConfigs {
+        fixed {
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'locktimer'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (ksPath) signingConfig signingConfigs.fixed
+        }
     }
 
     compileOptions {
